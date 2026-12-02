@@ -63,11 +63,12 @@ class Journal:
     need(type(result_sha)is str and len(result_sha)==64 and set(result_sha)<=set('0123456789abcdef'),'RESULT_HASH')
    q={'kind':kind,'previous':parent,'request_seq':request_seq,'input_sha':input_sha,'cohort_key':cohort_key,'result_sha':result_sha};b=canon(q)
    need(len(events)<256,'JOURNAL_EVENT_BOUND')
-   db.execute('INSERT INTO events VALUES(?,?,?)',(len(events)+1,b,digest(b)))
+   event_sha = digest(b)
+   db.execute('INSERT INTO events VALUES(?,?,?)',(len(events)+1,b,event_sha))
    if fault:fault('BEFORE_COMMIT')
    db.commit()
    if fault:fault('AFTER_COMMIT')
-   return digest(b)
+   return event_sha
   except BaseException:
    if db.in_transaction:db.rollback()
    raise
