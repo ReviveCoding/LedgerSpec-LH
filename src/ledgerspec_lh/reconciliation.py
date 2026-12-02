@@ -93,7 +93,8 @@ class BankReconciler:
             literal_pattern=None
             if len(literal)>=6 and re.search(r'[A-Z]',literal) and re.search(r'[0-9]',literal):
                 literal_pattern=re.compile(r'(?<![A-Z0-9])'+re.escape(literal)+r'(?![A-Z0-9])')
-            for bday,b,bm,br,words,narrative in items[lo:hi]:
+            for index in range(lo, hi):
+                bday,b,bm,br,words,narrative = items[index]
                 days=bday-day
                 same=bool(lr and lr==br and len(lr)==1)
                 # Raw reference proof may resolve a multi-token match or a bank token from the party name.
