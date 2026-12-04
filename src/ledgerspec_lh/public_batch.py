@@ -1,7 +1,8 @@
 import json
+from dataclasses import asdict
 from collections import defaultdict
 from .core import Blocked,canonical,digest
-from .general_journal import materialize,identifier,validate_general_journals
+from .general_journal import materialize,identifier,account_ids,GeneralJournalValidator
 from .reconciliation import BankReconciler
 from .public_batch_contract import PAGE_SIZE
 from .planning import Plan,Task,ToolCall
@@ -12,6 +13,7 @@ class PublicBatchMCP:
         if kind=='GENERAL_JOURNALS':
             if set(data)!={'accounts','journal_entries','journal_lines'}:raise Blocked('INVALID_SCHEMA','journal input fields')
             self.entries=materialize(data['journal_entries'],1000);self.accounts=materialize(data['accounts'],10000);self.lines=materialize(data['journal_lines'],128000)
+            self._account_ids = None
             ids=[identifier(e.get('id')) for e in self.entries]
             entry_ids=set(ids)
             if len(entry_ids)!=len(ids) or not ids:raise Blocked('INVALID_SCHEMA','entry identifiers')
@@ -42,7 +44,11 @@ class PublicBatchMCP:
                 self.read_pages.add(i);return {'page_id':self.page_ids[i],'count':len(page),'digest':self.page_digests[i],'scope':'PUBLIC_READ_ONLY'}
             if self.kind!='GENERAL_JOURNALS' or i not in self.read_pages or any(r['page_index']==i for r in self.results):raise Blocked('PUBLIC_PAGE_STATE')
             lines=[line for _,line in sorted(item for entry in page for item in self.lines_by_entry[identifier(entry['id'])])]
-            result=validate_general_journals(self.accounts,page,lines);self.results.append({'page_index':i,'decisions':result});return self.results[-1]
+            if self._account_ids is None:
+                self._account_ids = account_ids(self.accounts)
+            decisions = GeneralJournalValidator().validate_prepared(self._account_ids, page, lines)
+            self.results.append({'page_index': i, 'decisions': [asdict(row) for row in decisions]})
+            return self.results[-1]
         if args:raise Blocked('TOOL_SCHEMA')
         if self.read_pages!=set(range(len(self.pages))):raise Blocked('PUBLIC_INCOMPLETE_READ')
         if name=='reconcile_public_bank_batch':

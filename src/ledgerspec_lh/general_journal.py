@@ -49,19 +49,29 @@ class JournalDecision:
     line_count: int
     scope: str='PUBLIC_GENERAL_JOURNAL_ARITHMETIC_NO_POSTING'
 
+def account_ids(accounts):
+    known = set()
+    for account in accounts:
+        fields(account, {'id'}, {'id', 'account_no', 'name'})
+        key = identifier(account['id'])
+        known.add(key)
+    if len(known) != len(accounts):
+        raise Blocked('INVALID_SCHEMA', 'duplicate account')
+    return frozenset(known)
+
+
 class GeneralJournalValidator:
     MAX_ENTRIES=1000
     MAX_LINES_PER_ENTRY=128
     def validate(self,accounts,entries,lines):
         accounts=materialize(accounts,10000);entries=materialize(entries,self.MAX_ENTRIES);lines=materialize(lines,self.MAX_ENTRIES*self.MAX_LINES_PER_ENTRY)
-        aid=[]
-        for a in accounts:
-            fields(a,{'id'},{'id','account_no','name'});aid.append(identifier(a['id']))
-        if len(aid)!=len(set(aid)):raise Blocked('INVALID_SCHEMA','duplicate account')
+        return self.validate_prepared(account_ids(accounts), entries, lines)
+
+    def validate_prepared(self, known, entries, lines):
         ids=[identifier(e.get('id')) for e in entries]
         entry_ids=set(ids)
         if len(ids)!=len(entry_ids):raise Blocked('INVALID_SCHEMA','duplicate entry')
-        known=set(aid);indexed=defaultdict(list)
+        indexed=defaultdict(list)
         for l in lines:
             fields(l,{'entry_id','account_id','line_no','debit_amount','credit_amount'},{'entry_id','account_id','line_no','debit_amount','credit_amount','currency'})
             eid=identifier(l['entry_id'])
