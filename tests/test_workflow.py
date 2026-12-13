@@ -61,6 +61,19 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(rec["predicted_pair_count"], 0)
         self.assertIn(["B1", "B3"], rec["duplicate_bank_groups"])
 
+    def test_unidentified_accounts_remain_unmatched(self):
+        for value in ("", "  ", "\t", None):
+            ledger = dict(self.bank["ledger_entries"][0], book=value)
+            bank = dict(self.bank["bank_lines"][0], account=value)
+            if value is None:
+                del ledger["book"], bank["account"]
+            with self.subTest(value=value):
+                rec = BankReconciler().reconcile([ledger], [bank])
+                self.assertEqual(rec["matches"], [])
+                self.assertEqual(rec["unmatched_ledger_ids"], ["L1"])
+                self.assertEqual(rec["unmatched_bank_ids"], ["B1"])
+                self.assertEqual(rec["reconciliation_status"], "REVIEW_REQUIRED")
+
     def test_duplicate_json_keys_rejected(self):
         source = self.output.with_name("duplicate.json")
         source.write_text('{"ledger_entries":[],"ledger_entries":[]}', encoding="utf-8")
