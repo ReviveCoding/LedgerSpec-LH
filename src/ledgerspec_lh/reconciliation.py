@@ -11,7 +11,7 @@ from .core import Blocked,digest
 
 @dataclass(frozen=True)
 class MatchPolicy:
-    version: str='PUBLIC_PRECISION_FIRST_2'
+    version: str='PUBLIC_PRECISION_FIRST_3'
     max_rows_per_side: int=1000
     max_comparisons: int=250000
     normal_days: int=12
@@ -52,10 +52,11 @@ class BankReconciler:
             for x in rows:
                 required={'id','book','entry_date','reference','counterparty','amount'} if kind=='ledger' else {'id','account','posted_date','narrative','amount'}
                 allowed=required|({'entered_by','entered_at','currency'} if kind=='ledger' else {'currency'})
-                fields(x,required,allowed);id=identifier(x['id'])
+                account_field = 'book' if kind == 'ledger' else 'account'
+                fields(x,required-{account_field},allowed);id=identifier(x['id'])
                 if id in ids:raise Blocked('INVALID_SCHEMA','duplicate record IDs')
                 ids.add(id);x['id']=id
-                normalize(x['book'] if kind=='ledger' else x['account'])
+                if x.get(account_field) is not None: normalize(x[account_field])
                 business_date(x['entry_date'] if kind=='ledger' else x['posted_date']);money(x['amount'])
                 for k in (['reference','counterparty'] if kind=='ledger' else ['narrative']):normalize(x[k])
                 if 'currency' in x and (type(x['currency'])is not str or not re.fullmatch('[A-Z]{3}',x['currency'])):raise Blocked('INVALID_SCHEMA','currency')
@@ -70,6 +71,9 @@ class BankReconciler:
         fingerprints=defaultdict(list)
         bank_groups=defaultdict(list)
         for b in bank:
+            # Unidentified records stay unmatched for review, never in a shared bucket.
+            if not (b.get('account') or '').strip():
+                continue
             normalized=normalize(b['narrative'])
             amount=money(b['amount'])
             account=(b['account'],b.get('currency','UNSPECIFIED'))
@@ -81,6 +85,8 @@ class BankReconciler:
             items.sort(key=lambda row:row[0])
             dated_groups[account]=([row[0] for row in items],items)
         for l in ledger:
+            if not (l.get('book') or '').strip():
+                continue
             dates,items=dated_groups.get((l['book'],l.get('currency','UNSPECIFIED')),([],[]))
             day=business_date(l['entry_date']).toordinal()
             lo=bisect_left(dates,day-policy.early_days)
