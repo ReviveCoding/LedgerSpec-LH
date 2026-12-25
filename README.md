@@ -45,4 +45,6 @@ In prior offline R5 candidate tests, pair F1 on the **RecBench USD payout-to-ban
 
 The CLI runs locally against supplied JSON and produces proposals for review. Financial posting and live bank connections are outside its scope.
 
-[Technical report](TECHNICAL_REPORT.md)
+## Technical report
+
+[PDF](TECHNICAL_REPORT.pdf) · [LaTeX source](TECHNICAL_REPORT.tex) · [Short report](TECHNICAL_REPORT.md)

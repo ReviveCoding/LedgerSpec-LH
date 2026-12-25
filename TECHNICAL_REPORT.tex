@@ -1,0 +1,187 @@
+% Build with pdfLaTeX. All tables and references are embedded.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathpazo}
+\usepackage[scaled=.92]{helvet}
+\usepackage{courier,geometry,booktabs,tabularx,xcolor,graphicx,hyperref}
+\geometry{top=1.08in,bottom=1.02in,left=1.04in,right=1.04in,headheight=16pt,headsep=23pt,footskip=34pt}
+\definecolor{Ink}{HTML}{162F46}
+\definecolor{Teal}{HTML}{006E68}
+\definecolor{Mist}{HTML}{EDF5F3}
+\definecolor{Muted}{HTML}{455D6A}
+\hypersetup{pdftitle={Reconciling ambiguous ledger entries without posting},pdfauthor={Jinwoo Bae},colorlinks=true,urlcolor=Teal,linkcolor=Teal,pdfdisplaydoctitle=true}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.28}
+\setlength{\tabcolsep}{4.5pt}
+\raggedbottom
+\setlength{\emergencystretch}{3em}
+\newcommand{\sub}[1]{\par\medskip{\large\bfseries\sffamily\color{Ink}#1\par}\nobreak}
+\newcommand{\kicker}[1]{{\sffamily\bfseries\small\color{Teal}#1\par}\nobreak}
+\newcommand{\chaptertitle}[2]{\newpage\pdfbookmark[0]{#2}{part\thepage}\kicker{#1}\vspace{1pt}{\raggedright\color{Ink}\sffamily\fontsize{21}{24}\selectfont\bfseries #2\par}\vspace{5pt}}
+\newcommand{\mathline}[1]{\par\begingroup
+\setlength{\fboxsep}{9pt}\sbox0{$\displaystyle #1$}
+\colorbox{Mist}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][c]{\color{Ink}\ifdim\wd0>.92\linewidth\resizebox{.92\linewidth}{!}{\usebox0}\else\usebox0\fi}}\par\endgroup}
+\newcommand{\entry}[2]{\par\noindent\hangindent=2.7em\hangafter=1\makebox[2.7em][l]{\textsf{\bfseries\color{Muted}#1}}#2\par}
+\makeatletter
+\def\ps@research{\def\@oddhead{\hbox to\textwidth{\color{Teal}\rule{15pt}{3pt}\hspace{7pt}\small\sffamily\bfseries RESEARCH\hfill\color{Muted}\footnotesize LedgerSpec-LH}}
+\def\@oddfoot{\hbox to\textwidth{\sffamily\footnotesize\color{Muted}Jinwoo Bae\hfill Technical report\quad\textcolor{Teal}{\bfseries\thepage}}}
+\let\@evenhead\@oddhead\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{research}
+\begin{document}
+\color{Ink}
+\linespread{1.075}\selectfont
+
+
+\pdfbookmark[0]{Reconciling ambiguous ledger entries without posting}{opening}
+
+\kicker{01\quad RESEARCH QUESTION}
+
+{\raggedright\fontsize{25}{28}\selectfont\sffamily\bfseries Reconciling ambiguous ledger entries without posting\par}
+
+{\small\sffamily Jinwoo Bae\quad\textcolor{Muted}{25 December 2026}\par}
+
+\textcolor{Teal}{\rule{\linewidth}{.9pt}}
+
+LedgerSpec-LH proposes one-to-one links between bank rows and ledger entries. Its main failure case is a plausible match that consumes a row needed by a different entry. The engine keeps conflicting relationships available for review and records the completed request in a local SQLite journal. It makes no accounting postings.
+
+\sub{Main finding}
+
+The payout study contains 81 more correct links under R5. A precision audit can ask how many of the proposed links would have to be overturned before the earlier matcher was preferable under pair F1.
+
+\sub{Matching and validation}
+
+The matcher extracts references from normalized text, checks party evidence and tracks duplicate bank fingerprints. Duplicate, late and amount-mismatch relationships can require review. A final uniqueness check compares the number of matches with the number of distinct identifiers on each side. A balanced journal is a separate invariant. Equal debit and credit totals do not identify the correct bank row.
+
+\medskip
+
+\par\begingroup\sffamily\footnotesize\setlength{\parskip}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.36\dimexpr\linewidth-18pt\relax}>{\raggedright\arraybackslash}p{0.4\dimexpr\linewidth-18pt\relax}>{\raggedright\arraybackslash}p{0.24\dimexpr\linewidth-18pt\relax}@{}}
+\toprule
+\bfseries\color{Teal} Comparison & \bfseries\color{Teal} Endpoint & \bfseries\color{Teal} Study scope \\
+\midrule
+R3 and R5 reconciliation & One-to-one pair F1 & Offline records \\
+\bottomrule
+\end{tabular}\par\endgroup
+
+\vfill{\small\sffamily\color{Muted}Source revision\quad\href{https://github.com/ReviveCoding/LedgerSpec-LH/tree/1370981c0dc4631c1076dfbb81c34cf80344c07b}{\texttt{1370981c0dc4}}\hfill Recorded evidence \enspace 2\quad Analysis \enspace 3\quad Audit \enspace 4\par}
+
+\normalsize
+
+\chaptertitle{02\quad EVIDENCE}{Experimental record}
+
+\begingroup 
+
+\sub{Offline regression}
+
+\par\begingroup\sffamily\footnotesize\setlength{\parskip}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.37\dimexpr\linewidth-27pt\relax}>{\raggedright\arraybackslash}p{0.19\dimexpr\linewidth-27pt\relax}>{\raggedright\arraybackslash}p{0.19\dimexpr\linewidth-27pt\relax}>{\raggedright\arraybackslash}p{0.25\dimexpr\linewidth-27pt\relax}@{}}
+\toprule
+\bfseries\color{Teal} Input & \bfseries\color{Teal} R3 correct links & \bfseries\color{Teal} R5 correct links & \bfseries\color{Teal} Pair F1, R3 to R5 \\
+\midrule
+Bank Feed and Ledger practice data & 177/198 & 177/198 & 94.40\% to 94.40\% \\
+RecBench USD payouts & 334/447 & 415/447 & 85.53\% to 96.29\% \\
+\bottomrule
+\end{tabular}\par\endgroup
+
+R5 recovered 81 links and left 32 conflicts unresolved on the USD subset. With no observed false automatic matches, pair F1 simplifies to twice the number recovered divided by the sum of recovered and labeled links. For R5 this gives $830/862=96.29$ percent. The gain is 10.76 percentage points on data used to investigate earlier errors.
+
+The synthetic 1,000-row workflow median fell from 14.559 to 1.029 seconds across five fresh processes per version on one Windows workstation. Both versions reproduced all 240 journal cent discrepancies.
+
+\sub{Numerical check}
+
+\mathline{415-334=81,\qquad 447-415=32}
+
+With 177 links recovered in the practice data, the two matchers agree in total. Equal totals could conceal exchanges. The identity of accepted pairs matters whenever an incorrect match consumes a needed row.
+
+\endgroup
+
+\chaptertitle{03\quad ANALYSIS}{How many incorrect links would erase the gain?}
+
+Let $L=447$ be the number of true links and $M=415$ the accepted proposals. A blinded audit may overturn $e$ accepted links while holding $L$ and $M$ fixed. A mistaken link creates both an incorrect proposal and an unrecovered true link.
+
+\sub{Proposition}
+
+Under this reclassification, the R5 score decreases linearly with the number of overturned links. It remains above R3 if $e<415-334(862/781)$.
+
+\mathline{F_1(e)=\frac{2(415-e)}{862},\qquad F_{1,\rm R3}=\frac{2(334)}{781}.}
+
+\textbf{Derivation.} With $t=M-e$ true positives, precision is $t/M$ and recall is $t/L$. Their harmonic mean is $2t/(M+L)$, including zero by continuity. Substitute the two proposal counts and cross multiply. The cutoff is between 46 and 47 overturns. This comparison assumes that R3's labels remain unchanged.
+
+\sub{Sensitivity to assumptions}
+
+\par\begingroup\sffamily\small\setlength{\parskip}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\dimexpr\linewidth-18pt\relax}>{\raggedright\arraybackslash}p{0.32\dimexpr\linewidth-18pt\relax}>{\raggedright\arraybackslash}p{0.34\dimexpr\linewidth-18pt\relax}@{}}
+\toprule
+\bfseries\color{Teal} Overturned links & \bfseries\color{Teal} Precision, \% & \bfseries\color{Teal} Pair F1, \% \\
+\midrule
+0 & 100 & 96.287703 \\
+10 & 97.590361 & 93.967517 \\
+25 & 93.975904 & 90.487239 \\
+46 & 88.915663 & 85.614849 \\
+47 & 88.674699 & 85.382831 \\
+\bottomrule
+\end{tabular}\par\endgroup
+
+This perturbation is a label sensitivity calculation. It differs from sending suspect links to review, which also decreases the accepted count. A financial cost rule could disallow even one incorrect link despite a favorable F1.
+
+\chaptertitle{04\quad VERIFICATION}{Recovering the paired information}
+
+\kicker{Audit unit\quad reconciliation component}
+
+Verify uniqueness on both sides before joining predictions to the reference. Trace each newly accepted edge to its normalized reference and party evidence. Remove an ambiguous edge and recompute the affected component. Check the journal balance independently after replaying an already completed request.
+
+\sub{Statistical considerations}
+
+For two binary outcomes measured on the same eligible units, let $g$ count changes from failure to success and $l$ changes from success to failure. Define $D_i$ as candidate success minus reference success. Under independent pairs the sample mean and its estimated variance are
+
+\mathline{\bar D=\frac{g-l}{n},\qquad \widehat{\operatorname{Var}}(\bar D)=\frac{g+l-n\bar D^2}{n(n-1)}\quad(n>1).}
+
+Each discordance contributes one squared difference and each agreement contributes zero. Centering these squares and dividing by the sample degrees of freedom gives the variance formula. Marginal success totals recover the numerator of the mean, but generally leave $g+l$ unknown.
+
+Retain tied failures in the denominator. When records share an underlying source, sum paired changes within that source before assessing uncertainty. An exact sign comparison assumes independent orientations under its null. A test on a selected subset answers a narrower question than a comparison across all scheduled cases.
+
+\sub{Portable checks}
+
+Run the reconciliation and journal examples with separate request IDs. Verify that B2 remains open with a 200-cent difference and that J1 balances at 10,000 cents per side. These examples test the portable CLI. Reproducing the timing and link study requires the original batch wrapper and evaluation inputs.
+
+\chaptertitle{05\quad SOURCES}{Evidence and references}
+
+\sub{LedgerSpec-LH}
+
+{\small\sffamily\color{Muted}The repository links below identify the evidence revision. The additional calculations on pages 2 and 3 use the stated inputs and assumptions.\par}
+
+\begingroup\small\raggedright
+
+\entry{R1}{\href{https://github.com/ReviveCoding/LedgerSpec-LH/blob/1370981c0dc4631c1076dfbb81c34cf80344c07b/README.md}{Project documentation}}
+
+\entry{R2}{\href{https://github.com/ReviveCoding/LedgerSpec-LH/blob/1370981c0dc4631c1076dfbb81c34cf80344c07b/docs/evaluation.md}{docs/\allowbreak{}evaluation.md}}
+
+\entry{R3}{\href{https://github.com/ReviveCoding/LedgerSpec-LH/blob/1370981c0dc4631c1076dfbb81c34cf80344c07b/docs/usage.md}{docs/\allowbreak{}usage.md}}
+
+\entry{R4}{\href{https://github.com/ReviveCoding/LedgerSpec-LH/blob/1370981c0dc4631c1076dfbb81c34cf80344c07b/src/ledgerspec_lh/reconciliation.py}{src/\allowbreak{}ledgerspec\_\allowbreak{}lh/\allowbreak{}reconciliation.py}}
+
+\endgroup
+
+\sub{Methods and data}
+
+The harmonic-mean score [M1] and precision-recall analysis [M2] summarize recovery under imbalance. Deferring an ambiguous component [M3] also changes the workload. The conflict rule and journal checks are specific to the linked implementation.
+
+\begingroup\small\raggedright
+
+\entry{M1}{\href{https://arxiv.org/abs/1402.1892}{Zachary Chase Lipton, Charles Elkan, Balakrishnan Narayanaswamy (2014). Thresholding Classifiers to Maximize F1 Score. arXiv 1402.1892.}}
+
+\entry{M2}{\href{https://doi.org/10.1371/journal.pone.0118432}{T. Saito and M. Rehmsmeier (2015). The Precision-Recall Plot Is More Informative than the ROC Plot When Evaluating Binary Classifiers on Imbalanced Datasets. PLOS ONE. 10.1371/journal.pone.0118432}}
+
+\entry{M3}{\href{https://doi.org/10.1109/TIT.1970.1054406}{C. K. Chow (1970). On optimum recognition error and reject tradeoff. IEEE Transactions on Information Theory. 10.1109/TIT.1970.1054406}}
+
+\entry{M4}{\href{https://doi.org/10.1007/BF02295996}{Q. McNemar (1947). Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages. Psychometrika. 10.1007/BF02295996}}
+
+\endgroup
+
+\vfill\textcolor{Teal}{\rule{\linewidth}{.5pt}}
+
+{\small\sffamily\href{https://github.com/ReviveCoding/LedgerSpec-LH}{ReviveCoding / LedgerSpec-LH}\par}
+
+\end{document}
