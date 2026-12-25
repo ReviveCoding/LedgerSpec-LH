@@ -44,3 +44,5 @@ The reconciliation engine partitions transactions by account and currency, narro
 In prior offline R5 candidate tests, pair F1 on the **RecBench USD payout-to-bank subset** increased from **85.53% to 96.29%**. The median workflow time for a synthetic 1,000-row case decreased from **14.559 s to 1.029 s**. These are regression measurements on the evaluated inputs. GitHub CI exercises the portable CLI separately with synthetic fixtures. [Evaluation details and scope](docs/evaluation.md)
 
 The CLI runs locally against supplied JSON and produces proposals for review. Financial posting and live bank connections are outside its scope.
+
+[Technical report](TECHNICAL_REPORT.md)
