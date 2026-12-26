@@ -16,27 +16,33 @@
 \setlength{\tabcolsep}{4.5pt}
 \raggedbottom
 \setlength{\emergencystretch}{3em}
-\newcommand{\sub}[1]{\par\medskip{\large\bfseries\sffamily\color{Ink}#1\par}\nobreak}
+\newcommand{\sub}[1]{\subsection{#1}}
 \newcommand{\kicker}[1]{{\sffamily\bfseries\small\color{Teal}#1\par}\nobreak}
-\newcommand{\chaptertitle}[2]{\newpage\pdfbookmark[0]{#2}{part\thepage}\kicker{#1}\vspace{1pt}{\raggedright\color{Ink}\sffamily\fontsize{21}{24}\selectfont\bfseries #2\par}\vspace{5pt}}
+
 \newcommand{\mathline}[1]{\par\begingroup
 \setlength{\fboxsep}{9pt}\sbox0{$\displaystyle #1$}
 \colorbox{Mist}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][c]{\color{Ink}\ifdim\wd0>.92\linewidth\resizebox{.92\linewidth}{!}{\usebox0}\else\usebox0\fi}}\par\endgroup}
 \newcommand{\entry}[2]{\par\noindent\hangindent=2.7em\hangafter=1\makebox[2.7em][l]{\textsf{\bfseries\color{Muted}#1}}#2\par}
+\setcounter{secnumdepth}{1}
+\clubpenalty=7000\widowpenalty=7000\displaywidowpenalty=7000
 \makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{0pt}{-2.6ex plus -.6ex minus -.1ex}{.7ex}{\raggedright\color{Ink}\LARGE\sffamily\bfseries}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}{-1.6ex plus -.2ex}{.2ex}{\raggedright\color{Teal}\large\sffamily\bfseries}}
 \def\ps@research{\def\@oddhead{\hbox to\textwidth{\color{Teal}\rule{15pt}{3pt}\hspace{7pt}\small\sffamily\bfseries RESEARCH\hfill\color{Muted}\footnotesize LedgerSpec-LH}}
 \def\@oddfoot{\hbox to\textwidth{\sffamily\footnotesize\color{Muted}Jinwoo Bae\hfill Technical report\quad\textcolor{Teal}{\bfseries\thepage}}}
 \let\@evenhead\@oddhead\let\@evenfoot\@oddfoot}
 \makeatother
 \pagestyle{research}
 \begin{document}
+
+
 \color{Ink}
 \linespread{1.075}\selectfont
 
 
 \pdfbookmark[0]{Reconciling ambiguous ledger entries without posting}{opening}
 
-\kicker{01\quad RESEARCH QUESTION}
+\kicker{RESEARCH QUESTION}
 
 {\raggedright\fontsize{25}{28}\selectfont\sffamily\bfseries Reconciling ambiguous ledger entries without posting\par}
 
@@ -46,11 +52,11 @@
 
 LedgerSpec-LH proposes one-to-one links between bank rows and ledger entries. Its main failure case is a plausible match that consumes a row needed by a different entry. The engine keeps conflicting relationships available for review and records the completed request in a local SQLite journal. It makes no accounting postings.
 
-\sub{Main finding}
+\textsf{\bfseries\color{Teal}Principal finding.}\enspace
 
 The payout study contains 81 more correct links under R5. A precision audit can ask how many of the proposed links would have to be overturned before the earlier matcher was preferable under pair F1.
 
-\sub{Matching and validation}
+\section{Matching and validation}
 
 The matcher extracts references from normalized text, checks party evidence and tracks duplicate bank fingerprints. Duplicate, late and amount-mismatch relationships can require review. A final uniqueness check compares the number of matches with the number of distinct identifiers on each side. A balanced journal is a separate invariant. Equal debit and credit totals do not identify the correct bank row.
 
@@ -65,11 +71,43 @@ R3 and R5 reconciliation & One-to-one pair F1 & Offline records \\
 \bottomrule
 \end{tabular}\par\endgroup
 
-\vfill{\small\sffamily\color{Muted}Source revision\quad\href{https://github.com/ReviveCoding/LedgerSpec-LH/tree/1370981c0dc4631c1076dfbb81c34cf80344c07b}{\texttt{1370981c0dc4}}\hfill Recorded evidence \enspace 2\quad Analysis \enspace 3\quad Audit \enspace 4\par}
+
 
 \normalsize
 
-\chaptertitle{02\quad EVIDENCE}{Experimental record}
+
+
+\section{Identity, admissibility and conflict resolution}
+
+Represent each bank row by its immutable source identifier and each ledger entry by a distinct identifier on the other side of a bipartite graph. Normalize text and dates before constructing candidates. A normalized string cannot replace identity because separate payments may share a party, amount and date.
+
+Let $E$ contain admissible pairs and $s_{ij}$ their evidence scores. A reference formulation for best total score subject to one-to-one matching is
+
+\mathline{\max_{x\in\{0,1\}^{|E|}}\sum_{(i,j)\in E}s_{ij}x_{ij},\quad\sum_jx_{ij}\leq1,\quad\sum_ix_{ij}\leq1 .}
+
+Operational rules can leave an edge unresolved when evidence is ambiguous. If a true link is absent from $E$, no improvement in the optimizer can recover it. Splitting missed links into missing candidates, rejected candidates and conflicts makes that limitation measurable.
+
+\subsection{Why a local match can differ from a full assignment}
+
+In the following constructed component both bank rows prefer entry 1. Entry 1 prefers row A. Only one choice is mutual initially.
+
+\par\begingroup\sffamily\footnotesize\setlength{\parskip}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.33333\dimexpr\linewidth-18pt\relax}>{\raggedright\arraybackslash}p{0.33333\dimexpr\linewidth-18pt\relax}>{\raggedright\arraybackslash}p{0.33333\dimexpr\linewidth-18pt\relax}@{}}
+\toprule
+\bfseries\color{Teal} Bank row & \bfseries\color{Teal} Entry 1 & \bfseries\color{Teal} Entry 2 \\
+\midrule
+A & 10 & 9 \\
+B & 8 & 1 \\
+\bottomrule
+\end{tabular}\par\endgroup
+
+Taking A to 1 and then B to 2 scores 11. Assigning A to 2 and B to 1 scores 17. This exhausts both perfect matchings and proves that local uniqueness need not maximize total score. A higher assignment score alone cannot justify a posting. A hard party mismatch must stay inadmissible even if the remaining pair gives a large score.
+
+\subsection{Robustness to a score change}
+
+With fixed admissibility and score errors bounded by $\epsilon$, the difference between the best and second-best incident edge can fall by at most $2\epsilon$. A winning margin above that value at both endpoints preserves mutual preference. Subtract the largest possible increase of the runner-up from the smallest possible score of the winner. A newly discovered duplicate changes the graph and invalidates this premise.
+
+\section{Results for the specified comparison}
 
 \begingroup 
 
@@ -97,7 +135,17 @@ With 177 links recovered in the practice data, the two matchers agree in total. 
 
 \endgroup
 
-\chaptertitle{03\quad ANALYSIS}{How many incorrect links would erase the gain?}
+
+
+\section{Checks on accounting and replay}
+
+Across a batch with $m$ accepted links, exactly $m$ distinct bank identities and $m$ distinct ledger identities must occur. At the journal boundary compare integer debit and credit cents within journal and currency. Agreement over an entire file can conceal opposite discrepancies in two journals.
+
+For retry testing compare the canonical request fingerprint, stored reply and edge set before and after a second delivery. Alter one cent without changing the key. Returning the old success would mix identities. Recompute settlement using a fresh key only after recording how the collision was handled.
+
+The RecBench improvement adds 81 exact pairs on the inspected payout population. Each point of recall corresponds to about 4.47 of the 447 labeled links. In an independent extension group entire connected components when splitting examples. Otherwise opposite ends of one payment can influence both rule design and evaluation.
+
+\section{How many incorrect links would erase the gain?}
 
 Let $L=447$ be the number of true links and $M=415$ the accepted proposals. A blinded audit may overturn $e$ accepted links while holding $L$ and $M$ fixed. A mistaken link creates both an incorrect proposal and an unrecovered true link.
 
@@ -126,33 +174,97 @@ Under this reclassification, the R5 score decreases linearly with the number of 
 
 This perturbation is a label sensitivity calculation. It differs from sending suspect links to review, which also decreases the accepted count. A financial cost rule could disallow even one incorrect link despite a favorable F1.
 
-\chaptertitle{04\quad VERIFICATION}{Recovering the paired information}
+
+
+\section{From candidate generation to a settled match}
+
+\subsection{Candidate sets and the identity of each row}
+
+{\small\sffamily\color{Muted}A1, pp. 3, 4\par}\nopagebreak
+
+A bank statement and a ledger describe the same cash activity from different perspectives. A bookkeeper may record a reference before settlement, while the bank later emits an abbreviated description. Posting delays, fees, duplicate transactions, and identical amounts across customers make a direct equality join unreliable. A useful review system must support three decisions: propose a link with sufficient evidence, retain an ambiguous or conflicting case for inspection, and identify the input records behind each decision.
+
+The release consumes structured JSON and returns local workpapers. Reconciliation outputs distinguish automatic proposals, ordinary review candidates, ambiguous candidates, contradictions, and unresolved records. Journal validation produces per-entry decisions and currency-level cent differences when available. The scope is offline review of supplied records. A completed execution receipt means that a workpaper was persisted and verified. A successful reconciliation requires separate assessment against the expected links and unmatched records.
+
+Evidence and uniqueness. Within a candidate window, the engine checks amount and sign, reference evidence, dates, and counterparty overlap. It prefers exact reference-and-amount evidence over the weaker amount-and-counterparty path. An automatic proposal must be the unique preferred relationship on both the ledger and bank sides. Duplicate bank records and competing candidates can therefore block an otherwise plausible match. Late postings, amount discrepancies, and contradictory evidence have distinct output paths.
+
+Reference refinement. The initial implementation treated a matching single-token reference as strong evidence. That missed compound references and could mistake digits in a counterparty name for an additional bank reference. The refinement checks whether the boundary-delimited literal reference appears in the normalized bank narrative, and whether parsed bank tokens beyond the ledger reference are attributable to the ledger counterparty. It retains the checks for conflicting evidence, amount, sign, account, currency, and uniqueness. After selecting automatic proposals, it filters ordinary review suggestions whose bank row already has an automatic proposal. Contradictions and ambiguous relationships remain distinct outputs.
+
+\subsection{Admission before conflict resolution}
+
+{\small\sffamily\color{Muted}A1, p. 5\par}\nopagebreak
+
+Candidate generation. The public defaults search from two calendar days before a ledger entry to 45 days after it, within the same account and currency. A reference match after day 12 can produce a late-posting review item. The fallback name score divides overlapping normalized tokens by the eligible ledger-name token count and uses a 0.75 threshold. This date index reduces the number of pairs evaluated. Its benefit depends on account skew and date-window density.
+
+Evidence and mutual uniqueness. The engine prioritizes exact reference and amount evidence. It proposes an edge only when it is the unique preferred edge for both records and the bank row is outside a duplicate group. This decision is local to each record's candidate edges across the batch. An unresolved edge stays available for inspection with its reason.
+
+\subsection{Workloads and reconciliation metrics}
+
+{\small\sffamily\color{Muted}A1, pp. 6, 8\par}\nopagebreak
+
+The comparisons are the initial implementation, runtime optimization, and reconciliation refinement. A separate literal-reference baseline requires the same account, signed amount, the ledger reference in the bank narrative, a date difference within three days, and a unique candidate per bank row. The RecBench projection and the stress fixture both informed diagnosis and were then used for regression. The generated 100-link input is an additional regression check.
+
+For automatic proposals, TP is an exact labeled pair, FP is an incorrect pair, and FN is a missed labeled pair.
+
+On the RecBench projection, recall increased from 74.72\% to 92.84\% and bank-row proposal coverage from 74.22\% to 92.22\%. The refined implementation and the literal-reference baseline produced the same 415 automatic links on this projection. On the bank-feed practice data, the refined engine achieved a 21.32 percentage-point higher pair F1 than the literal-reference baseline.
+
+The initial implementation produced 83 false ordinary review suggestions across 74 bank rows in the RecBench projection. Each suggestion targeted a bank row that already had a correct automatic proposal. The refinement removed all 83. On the practice dataset, 15 correct ordinary review suggestions and six correct relationships held for duplicate review were preserved. The generated 100-link test labels automatic links only, so its review outputs are unscored.
+
+The 240-entry result held across the three implementations. The FinBalance run used the initial validator via a separate opening-balance adapter. Its scope is balance validation on supplied entries and controlled perturbations. Its measured outputs are acceptance, imbalance detection, and exact cent discrepancies.
+
+\subsection{Runtime and preservation of accepted links}
+
+{\small\sffamily\color{Muted}A1, p. 9\par}\nopagebreak
+
+The runtime optimization reduced median workflow time from 14.559 s to 0.965 s and the timed matching step from 12.608 s to 0.119 s. The refinement reached 1.029 s for the full workflow and 0.211 s for the matching step. The final workflow median is a 14.14$\times$ speedup against the initial implementation on this fixture. A 10,000-row request was rejected before admission in each implementation. Its successful throughput is unmeasured.
+
+Output preservation. The runtime optimization matched the initial implementation's output, task graph, page and operation-result digests on five benchmark inputs. It also matched the full reconciliation outputs on 160 seeded input and policy combinations. The refinement passed 13 targeted fixtures, including unexplained reference conflicts, duplicates, same-reference competing ledgers, currency and account mismatches, sign errors, and eligible review cases. The comparison suite attempted 30 executions, of which 27 completed and three were rejected as expected by the batch limit.
+
+Rescoring archived projections gave 0/2 complete batches for both the initial and refined implementa-tions. The scorer reconstructs unmatched IDs as the input universe minus records participating in automatic links, following the public engine rule. Unmatched differences count IDs in one list but absent from the other.
+
+The practice output retained 15 correct ordinary review candidates and six correct duplicate-related candidates. Including these as candidates recovers all 198 labeled links for inspection, while the automatic result still misses 21. On RecBench, the 32 unresolved labeled links also remain in the contradiction output. The score uses the same two batches and does not represent an estimate across independent batches.
+
+\subsection{Tracing the unlinked payout rows}
+
+{\small\sffamily\color{Muted}A1, p. 10\par}\nopagebreak
+
+All 113 RecBench links missed initially had a zero amount residual. The 81 recovered pairs had matching sets of multiple parsed reference tokens, while the 32 remaining pairs had conflicting token sets. Comparing exact pair IDs confirmed USD 71,436.69 in recovered bank transaction amounts and USD 25,441.60 still associated with missed labeled links. The corresponding amounts represent transactions subject to reconciliation. Realized losses were not measured.
+
+In the initial RecBench run, the highest-value tenth of bank rows contained 16 missed links, representing USD 60,696.29 or 62.65\% of all missed labeled transaction value. The 83 false review suggestions had a median absolute residual of USD 423.27 and a 95th percentile of USD 3,900.19. These two measures address different risks: valuable unresolved true links and high-discrepancy false suggestions.
+
+A separate input control held IDs, dates, amounts, and labels constant in the 1,000-row fixture. The initial engine found 0/454 links on the original input and 0/454 when only the reference text format changed. Changing only the counterparty-name format yielded 454/454 and changing both formats also yielded 454/454. This isolated the format sensitivity on the fixture. The final refinement recovered all 454 on the original input.
+
+The refinement and the literal-reference baseline yield the same 415 links on the RecBench projection. The bank-feed comparison supplies the contrasting case, where the refinement gives 94.40\% pair F1 versus 73.08\% for the baseline. The equality on one corpus and difference on the other motivate measuring both on held-out formats, with false links and missed links reported separately.
+
+\subsection{External validity and future sampling}
+
+{\small\sffamily\color{Muted}A1, pp. 7, 11\par}\nopagebreak
+
+The RecBench score comes from a small synthetic USD projection that was used to diagnose and retest the rules. The public bank-feed sample is a planted teaching dataset. Both inform failure analysis, while independent evidence is needed for transfer to new accounts, formats, and dates. The local benchmark uses a single workstation, and the time comparison uses the historical wrapper. The portable release's CI checks establish behavior on its synthetic fixtures.
+
+The validator checks balance and structural integrity from supplied journal rows. Broader accounting judgments, including whether an entry uses the right account or reflects the underlying event, need other evidence. Two-way automatic proposals also leave unresolved cases by design. The available tests cover local persistence and controlled failures. Review completion time, alert false positives under live conditions, and financial posting are outside the measured results.
+
+Next validation on independent data. Freeze the release, comparator, and scoring code before inspecting labels. Group by account, counterparty, and connected transaction component where practical, and keep evaluation periods later than those used for tuning. Compare the same pair, review, and strict-batch metrics on both engines, reporting sample sizes and uncertainty by account or date block. Record missed absolute transaction value and separately report results for duplicates and compound references. This protocol is proposed. The current headline results come from the documented regression inputs.
+
+\section{Reproducing the comparison}
 
 \kicker{Audit unit\quad reconciliation component}
 
 Verify uniqueness on both sides before joining predictions to the reference. Trace each newly accepted edge to its normalized reference and party evidence. Remove an ambiguous edge and recompute the affected component. Check the journal balance independently after replaying an already completed request.
 
-\sub{Statistical considerations}
-
-For two binary outcomes measured on the same eligible units, let $g$ count changes from failure to success and $l$ changes from success to failure. Define $D_i$ as candidate success minus reference success. Under independent pairs the sample mean and its estimated variance are
-
-\mathline{\bar D=\frac{g-l}{n},\qquad \widehat{\operatorname{Var}}(\bar D)=\frac{g+l-n\bar D^2}{n(n-1)}\quad(n>1).}
-
-Each discordance contributes one squared difference and each agreement contributes zero. Centering these squares and dividing by the sample degrees of freedom gives the variance formula. Marginal success totals recover the numerator of the mean, but generally leave $g+l$ unknown.
-
-Retain tied failures in the denominator. When records share an underlying source, sum paired changes within that source before assessing uncertainty. An exact sign comparison assumes independent orientations under its null. A test on a selected subset answers a narrower question than a comparison across all scheduled cases.
-
 \sub{Portable checks}
 
 Run the reconciliation and journal examples with separate request IDs. Verify that B2 remains open with a 200-cent difference and that J1 balances at 10,000 cents per side. These examples test the portable CLI. Reproducing the timing and link study requires the original batch wrapper and evaluation inputs.
 
-\chaptertitle{05\quad SOURCES}{Evidence and references}
 
-\sub{LedgerSpec-LH}
 
-{\small\sffamily\color{Muted}The repository links below identify the evidence revision. The additional calculations on pages 2 and 3 use the stated inputs and assumptions.\par}
+\section{Study records and references}
+
+\subsection{Source files at the evidence revision}
 
 \begingroup\small\raggedright
+
+
 
 \entry{R1}{\href{https://github.com/ReviveCoding/LedgerSpec-LH/blob/1370981c0dc4631c1076dfbb81c34cf80344c07b/README.md}{Project documentation}}
 
@@ -162,13 +274,25 @@ Run the reconciliation and journal examples with separate request IDs. Verify th
 
 \entry{R4}{\href{https://github.com/ReviveCoding/LedgerSpec-LH/blob/1370981c0dc4631c1076dfbb81c34cf80344c07b/src/ledgerspec_lh/reconciliation.py}{src/\allowbreak{}ledgerspec\_\allowbreak{}lh/\allowbreak{}reconciliation.py}}
 
+
+
+\entry{A1}{Jinwoo Bae. \emph{LedgerSpec-LH}. Author archive. Page references identify the material adapted in the experimental account.}
+
 \endgroup
 
-\sub{Methods and data}
+\subsection{Methods and data}
+
+
 
 The harmonic-mean score [M1] and precision-recall analysis [M2] summarize recovery under imbalance. Deferring an ambiguous component [M3] also changes the workload. The conflict rule and journal checks are specific to the linked implementation.
 
+
+
+\textsf{\color{Teal}[S1]} Abstention depends on the cost of a wrong link relative to that of a delayed reconciliation.
+
 \begingroup\small\raggedright
+
+
 
 \entry{M1}{\href{https://arxiv.org/abs/1402.1892}{Zachary Chase Lipton, Charles Elkan, Balakrishnan Narayanaswamy (2014). Thresholding Classifiers to Maximize F1 Score. arXiv 1402.1892.}}
 
@@ -178,9 +302,15 @@ The harmonic-mean score [M1] and precision-recall analysis [M2] summarize recove
 
 \entry{M4}{\href{https://doi.org/10.1007/BF02295996}{Q. McNemar (1947). Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages. Psychometrika. 10.1007/BF02295996}}
 
+
+
+\entry{S1}{\href{https://www.ijcai.org/Proceedings/01/Papers/133.pdf}{Charles Elkan (2001). The foundations of cost-sensitive learning. IJCAI, 973-978.}}
+
 \endgroup
 
-\vfill\textcolor{Teal}{\rule{\linewidth}{.5pt}}
+\medskip\textcolor{Teal}{\rule{\linewidth}{.5pt}}
+
+
 
 {\small\sffamily\href{https://github.com/ReviveCoding/LedgerSpec-LH}{ReviveCoding / LedgerSpec-LH}\par}
 
